@@ -18,52 +18,53 @@ on:
 jobs:
   build:
 
-    runs-on: ubuntu-24.04
+    runs-on: puzl-ubuntu-24.04
 
     steps:
-    - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-    - name: Package install
-      run: ./ci_prereq.sh
+      - name: Package install
+        run: ./ci_prereq.sh
 
-    - name: Build
-      env:
-        JOBTYPE: ${{ inputs.jobtype }}
-        SUBTYPE: ${{ inputs.subtype }}
-        RUNTYPE: ${{ inputs.runtype }}
-      run: ./ci_build.sh
+      - name: Build
+        env:
+          JOBTYPE: ${{ inputs.jobtype }}
+          SUBTYPE: ${{ inputs.subtype }}
+          RUNTYPE: ${{ inputs.runtype }}
+        run: ./ci_build.sh
 
-    - name: Cache binaries
-      uses: actions/cache@v4
-      env:
-        cache-name: test-binaries
-      with:
-        path: ~/cache
-        key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ hashFiles('**/package-lock.json') }}
-        restore-keys: |
-          ${{ runner.os }}-build-${{ env.cache-name }}-
+      - name: Cache binaries
+        uses: actions/cache@v4
+        env:
+          cache-name: test-binaries
+        with:
+          path: ~/cache
+          key: ${{ runner.os }}-build-${{ env.cache-name }}-${{ 
+            hashFiles('**/package-lock.json') }}
+          restore-keys: |
+            ${{ runner.os }}-build-${{ env.cache-name }}-
 
-    - name: Enable KVM perms
-      run: |
+      - name: Enable KVM perms
+        run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-    - name: Install test prerequisites
-      id: test_prereq
-      run: ./ci_test_prereq.sh
+      - name: Install test prerequisites
+        id: test_prereq
+        run: ./ci_test_prereq.sh
 
-    - name: Test
-      id: test
-      env:
-        JOBTYPE: ${{ inputs.jobtype }}
-        SUBTYPE: ${{ inputs.subtype }}
-        RUNTYPE: ${{ inputs.runtype }}
-      run: ./ci_test.sh
+      - name: Test
+        id: test
+        env:
+          JOBTYPE: ${{ inputs.jobtype }}
+          SUBTYPE: ${{ inputs.subtype }}
+          RUNTYPE: ${{ inputs.runtype }}
+        run: ./ci_test.sh
 
-    - name: Upload failure logs
-      if: ${{ always() && (steps.test.outcome == 'failure') }}
-      uses: actions/upload-artifact@v4
-      with:
-        name: failure-logs-${{ inputs.FAILURE_SUFFIX }}
-        path: test_*
+      - name: Upload failure logs
+        if: ${{ always() && (steps.test.outcome == 'failure') }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: failure-logs-${{ inputs.FAILURE_SUFFIX }}
+          path: test_*

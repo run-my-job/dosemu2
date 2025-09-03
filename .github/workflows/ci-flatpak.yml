@@ -1,42 +1,37 @@
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - devel
-
+on: push
 name: Flatpack build
 
 jobs:
   build:
     name: "Flatpak"
-    runs-on: ubuntu-24.04
+    runs-on: puzl-ubuntu-24.04
     if: (github.repository_owner == 'dosemu2')
     container:
       image: bilelmoussaoui/flatpak-github-actions:freedesktop-24.08
       options: --privileged
     steps:
-    - uses: actions/checkout@v4
-    - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
-      name: Build
-      with:
-        bundle: dosemu2.flatpak
-        manifest-path: io.github.dosemu2.dosemu2.yml
-        cache-key: flatpak-builder-${{ github.sha }}
-    - uses: actions/checkout@v4
-      with:
-        ref: gh-pages
-        clean: false
-    - name: Index
-      run: |
-        mkdir -p pub/flatpak
-        cp -r repo pub/flatpak
-        cp dosemu2.flatpak pub/flatpak
-        cp -r images index.html javascripts params.json stylesheets pub
+      - uses: actions/checkout@v4
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        name: Build
+        with:
+          bundle: dosemu2.flatpak
+          manifest-path: io.github.dosemu2.dosemu2.yml
+          cache-key: flatpak-builder-${{ github.sha }}
+      - uses: actions/checkout@v4
+        with:
+          ref: gh-pages
+          clean: false
+      - name: Index
+        run: |
+          mkdir -p pub/flatpak
+          cp -r repo pub/flatpak
+          cp dosemu2.flatpak pub/flatpak
+          cp -r images index.html javascripts params.json stylesheets pub
 
-    - name: Upload
-      uses: actions/upload-pages-artifact@v3
-      with:
-        path: pub
+      - name: Upload
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: pub
 
   deploy:
     # Add a dependency to the build job
@@ -53,7 +48,7 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
 
     # Specify runner + deployment step
-    runs-on: ubuntu-24.04
+    runs-on: puzl-ubuntu-24.04
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
